@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Rezultat Test</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f0f2f5; display: flex; justify-content: center; padding: 50px 20px; }
+        .result-box { background: white; padding: 40px; border-radius: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); max-width: 600px; width: 100%; text-align: center; }
+        .score-circle { 
+            width: 120px; height: 120px; background: #6366f1; color: white; 
+            border-radius: 50%; display: flex; align-items: center; justify-content: center; 
+            margin: 20px auto; font-size: 2.5rem; font-weight: 900; 
+        }
+        .feedback { font-size: 1.2rem; color: #4b5563; margin-bottom: 30px; }
+        .summary { text-align: left; background: #f8fafc; padding: 20px; border-radius: 12px; }
+        .res-item { padding: 10px 0; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; }
+        .correct { color: #10b981; font-weight: bold; }
+        .wrong { color: #ef4444; font-weight: bold; }
+        .btn-home { 
+            display: inline-block; margin-top: 30px; padding: 15px 30px; 
+            background: #1e293b; color: white; text-decoration: none; 
+            border-radius: 10px; font-weight: 600; 
+        }
+    </style>
+</head>
+<body>
+    <div class="result-box">
+        <h1>Rezultat Evaluare</h1>
+        <div class="score-circle">{{ score }}</div>
+        <p class="feedback">Ai obținut {{ score }} puncte dintr-un maxim de {{ total }}.</p>
+
+        <div class="summary">
+            <h3 style="margin-top:0">Sumar Test:</h3>
+            {% for item in results %}
+            <div class="res-item">
+                <span>Întrebarea {{ forloop.counter }}</span>
+                {% if item.correct %}
+                    <span class="correct">CORECT ✓</span>
+                {% else %}
+                    <span class="wrong">GREȘIT ✗</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <a href="/" class="btn-home">Înapoi la Capitole</a>
+    </div>
+
+    <script>
+        // Confetti dacă a luat mai mult de jumătate
+        if ({{ score }} >= {{ total }} / 2) {
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+        }
+    </script>
+</body>
+</html>

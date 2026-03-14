@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFlow Pro | {{ selected_subject.name|default:"Dashboard" }}</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-soft: #eef2ff;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --accent: #10b981;
+            --danger: #ef4444;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { box-sizing: border-box; outline: none; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 280px; background: white; border-right: 1px solid #e2e8f0;
+            padding: 2rem; display: flex; flex-direction: column; z-index: 10;
+        }
+        .logo { font-size: 1.6rem; font-weight: 800; margin-bottom: 2.5rem; text-decoration: none; color: inherit; }
+        .logo span { color: var(--primary); }
+        .nav-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 1rem; display: block; }
+        .nav-btn {
+            width: 100%; padding: 12px 16px; margin-bottom: 8px; border: none;
+            background: transparent; border-radius: 12px; cursor: pointer;
+            text-align: left; font-weight: 500; transition: var(--transition);
+            display: flex; align-items: center; gap: 10px;
+        }
+        .nav-btn.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+        .nav-btn:hover:not(.active) { background: #f1f5f9; }
+
+        /* MAIN CONTENT */
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; overflow-y: auto; }
+        .header {
+            padding: 1.5rem 3rem; background: white; border-bottom: 1px solid #e2e8f0;
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 5;
+        }
+        .mode-toggle { background: #f1f5f9; padding: 4px; border-radius: 12px; display: flex; gap: 4px; }
+        .mode-btn {
+            padding: 8px 20px; border: none; border-radius: 9px; cursor: pointer;
+            font-weight: 600; background: transparent; transition: var(--transition); color: var(--text-muted);
+        }
+        .mode-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+
+        .container { padding: 2.5rem 3rem; max-width: 1100px; margin: 0 auto; width: 100%; }
+
+        /* ACCORDION SYSTEM */
+        .content-card { background: white; padding: 3rem; border-radius: 24px; box-shadow: var(--shadow); min-height: 450px; }
+        .chapter-container { background: white; border: 1px solid #e2e8f0; border-radius: 16px; margin-bottom: 1rem; overflow: hidden; }
+        .chapter-header { padding: 1.5rem 2rem; display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+        
+        .toggle-icon { position: relative; width: 18px; height: 18px; transition: transform 0.4s; }
+        .icon-line { position: absolute; background-color: var(--primary); border-radius: 2px; transition: all 0.3s ease; }
+        .horizontal { width: 100%; height: 2px; top: 50%; transform: translateY(-50%); }
+        .vertical { width: 2px; height: 100%; left: 50%; transform: translateX(-50%); }
+
+        .is-open { border-color: var(--primary); }
+        .is-open .toggle-icon { transform: rotate(90deg); }
+        .is-open .vertical { opacity: 0; }
+        .chapter-content { max-height: 0; overflow: hidden; transition: max-height 0.5s cubic-bezier(0, 1, 0, 1); background: #fcfcfd; }
+        .theory-wrapper { padding: 0 2rem 2rem 2rem; border-top: 1px solid #f8fafc; }
+
+        /* QUIZ BOXES */
+        .quiz-box { background: white; border: 1px solid #e2e8f0; padding: 1.5rem; border-radius: 12px; margin-bottom: 1rem; }
+        .quiz-resolved { border-color: var(--accent); background: #f0fdf4; }
+        .quiz-input { width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; margin: 10px 0; }
+        .quiz-btn { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
+        .quiz-hint { margin-top: 10px; padding: 12px; background: #fffbeb; border-left: 4px solid #f59e0b; border-radius: 4px; color: #92400e; font-size: 0.9rem; }
+
+        /* TEST CONFIG */
+        .config-group { background: #f8fafc; padding: 20px; border-radius: 16px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+        .chip-checkbox input { display: none; }
+        .chip-checkbox span { display: block; padding: 10px 15px; background: white; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        .chip-checkbox input:checked + span { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+
+        .shake { animation: shake 0.4s both; border-color: var(--danger) !important; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <a href="/" class="logo">Edu<span>Flow</span></a>
+        <span class="nav-label">Domenii</span>
+        {% for subject in subjects %}
+        <a href="{% url 'subject_detail' subject.slug %}" class="nav-link">
+            <button class="nav-btn {% if selected_subject.slug == subject.slug %}active{% endif %}">
+                {{ subject.icon }} {{ subject.name }}
+            </button>
+        </a>
+        {% endfor %}
+    </aside>
+
+    <main class="main-content">
+        <header class="header">
+            <div>
+                <h2 style="margin:0">{{ selected_subject.name|default:"EduFlow Pro" }}</h2>
+                <small style="color:var(--text-muted)">{% if selected_subject %} Modul de studiu activ {% else %} Bine ai venit! {% endif %}</small>
+            </div>
+            {% if selected_subject %}
+            <div class="mode-toggle">
+                <button id="btn-theory" class="mode-btn active" onclick="setMode('theory')">Teorie</button>
+                <button id="btn-practice" class="mode-btn" onclick="setMode('practice')">Practică</button>
+                <button id="btn-test" class="mode-btn" onclick="setMode('test')">Evaluare</button>
+            </div>
+            {% endif %}
+        </header>
+
+        <div class="container">
+            {% if selected_subject %}
+                <div id="theory-section">
+                    <div class="content-card">
+                        <h1 class="wiki-header">Capitole: {{ selected_subject.name }}</h1>
+                        {% for chapter in chapters %}
+                            <div class="chapter-container" id="container-{{ chapter.slug }}">
+                                <div class="chapter-header" onclick="toggleChapter('{{ chapter.slug }}')">
+                                    <span class="chapter-title">{{ chapter.title }}</span>
+                                    <div class="toggle-icon"><div class="icon-line horizontal"></div><div class="icon-line vertical"></div></div>
+                                </div>
+                                <div class="chapter-content" id="content-{{ chapter.slug }}">
+                                    <div class="theory-wrapper">{{ chapter.theory_content|safe }}</div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div id="practice-section" style="display: none;">
+                    <div class="content-card">
+                        <h1 class="wiki-header">Exerciții Locale</h1>
+                        {% for chapter in chapters %}
+                            <div class="chapter-container" id="p-container-{{ chapter.slug }}">
+                                <div class="chapter-header" onclick="togglePractice('{{ chapter.slug }}')">
+                                    <span class="chapter-title">{{ chapter.title }} - Exerciții</span>
+                                    <div class="toggle-icon"><div class="icon-line horizontal"></div><div class="icon-line vertical"></div></div>
+                                </div>
+                                <div class="chapter-content" id="p-content-{{ chapter.slug }}">
+                                    <div class="theory-wrapper">
+                                        <div class="exercises-host">{{ chapter.exercise_content|safe }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div id="test-section" style="display: none;">
+                    <div class="content-card">
+                        <h1 class="wiki-header">Configurează Evaluarea</h1>
+                        <form action="{% url 'start_test' %}" method="POST">
+                            {% csrf_token %}
+                            <div class="config-group">
+                                <label><strong>Selectează Capitolele:</strong></label>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top:10px;">
+                                    {% for chapter in chapters %}
+                                    <label class="chip-checkbox">
+                                        <input type="checkbox" name="chapters" value="{{ chapter.slug }}" checked>
+                                        <span>{{ chapter.title }}</span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="config-group">
+                                <label><strong>Număr de întrebări:</strong></label>
+                                <input type="range" name="num_questions" min="5" max="20" value="10" oninput="this.nextElementSibling.value = this.value">
+                                <output style="font-weight:bold; color:var(--primary)">10</output>
+                            </div>
+                            <div class="config-group">
+                                <label><strong>Timp (minute):</strong></label>
+                                <select name="duration" class="quiz-input">
+                                    <option value="10">10 Min</option>
+                                    <option value="20" selected>20 Min</option>
+                                    <option value="45">45 Min</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="quiz-btn" style="padding: 20px;">🚀 PORNEȘTE TESTUL</button>
+                        </form>
+                    </div>
+                </div>
+            {% else %}
+                <div class="content-card"><h1>Selectează o materie din stânga</h1></div>
+            {% endif %}
+        </div>
+    </main>
+
+    <script>
+        function setMode(mode) {
+            ['theory', 'practice', 'test'].forEach(m => {
+                document.getElementById(m + '-section').style.display = (m === mode) ? 'block' : 'none';
+                document.getElementById('btn-' + m).classList.toggle('active', m === mode);
+            });
+            MathJax.typeset();
+        }
+
+        function toggleChapter(slug) {
+            const content = document.getElementById('content-' + slug);
+            const container = document.getElementById('container-' + slug);
+            const isOpen = container.classList.contains('is-open');
+            container.classList.toggle('is-open');
+            content.style.maxHeight = isOpen ? "0" : content.scrollHeight + "px";
+            MathJax.typesetPromise();
+        }
+
+       function togglePractice(slug) {
+    const container = document.getElementById('p-container-' + slug);
+    const content = document.getElementById('p-content-' + slug);
+    
+    if (!container.dataset.ready) {
+        const items = content.querySelectorAll('.local-quiz-item');
+        items.forEach((item, i) => {
+            const id = slug + i;
+            // Folosim dataset direct pentru a evita problemele de citire a caracterelor speciale
+            const ans = item.getAttribute('data-answer'); 
+            const hint = item.getAttribute('data-hint');
+            const q = item.innerHTML;
+
+            item.innerHTML = `
+                <div class="quiz-box" id="qb-${id}" data-attempts="0">
+                    <div>${q}</div>
+                    <div class="quiz-controls">
+                        <input type="text" id="in-${id}" class="quiz-input" placeholder="Răspuns...">
+                        <button class="quiz-btn" style="width:auto; padding:0 20px" 
+                            onclick='checkLocal("${id}", ${JSON.stringify(ans)}, ${JSON.stringify(hint)})'>
+                            Verifică
+                        </button>
+                    </div>
+                    <div id="h-${id}" class="quiz-hint" style="display:none">💡 ${hint}</div>
+                </div>`;
+        });
+        container.dataset.ready = "true";
+    }
+
+    const isOpen = container.classList.contains('is-open');
+    container.classList.toggle('is-open');
+    content.style.maxHeight = isOpen ? "0" : content.scrollHeight + "px";
+    if (window.MathJax) MathJax.typesetPromise();
+}
+
+        function checkLocal(id, correct, hint) {
+            const inp = document.getElementById('in-' + id);
+            const box = document.getElementById('qb-' + id);
+            const hDiv = document.getElementById('h-' + id);
+            let att = parseInt(box.dataset.attempts);
+            if (inp.value.trim().toLowerCase() === correct.toLowerCase()) {
+                confetti(); box.classList.add('quiz-resolved'); inp.disabled = true; hDiv.style.display = 'none';
+            } else {
+                att++; box.dataset.attempts = att;
+                inp.classList.add('shake'); setTimeout(() => inp.classList.remove('shake'), 400);
+                if (att >= 3) { hDiv.style.display = 'block'; box.closest('.chapter-content').style.maxHeight = "none"; }
+            }
+        }
+    </script>
+</body>
+</html>

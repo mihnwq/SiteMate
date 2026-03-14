@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Test în desfășurare</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root { --primary: #6366f1; --danger: #ef4444; --bg: #f8fafc; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; padding: 20px; }
+        .test-container { max-width: 800px; margin: 0 auto; }
+        .sticky-header { 
+            position: sticky; top: 10px; background: white; padding: 20px; 
+            border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            display: flex; justify-content: space-between; align-items: center; z-index: 100;
+            margin-bottom: 30px;
+        }
+        .timer { font-size: 1.8rem; font-weight: 800; color: var(--danger); }
+        .quiz-card { 
+            background: white; padding: 25px; border-radius: 16px; 
+            margin-bottom: 20px; border: 1px solid #e2e8f0; 
+        }
+        .question-num { color: var(--primary); font-weight: 700; margin-bottom: 10px; display: block; }
+        /* Stil special pentru a asigura lizibilitatea LaTeX */
+        .question-text { 
+            font-size: 1.1rem; 
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+        .quiz-input { 
+            width: 100%; padding: 15px; margin-top: 5px; border: 2px solid #e2e8f0; 
+            border-radius: 10px; font-size: 1rem; box-sizing: border-box;
+        }
+        .submit-btn { 
+            width: 100%; padding: 20px; background: var(--primary); color: white; 
+            border: none; border-radius: 12px; font-size: 1.2rem; font-weight: 700; 
+            cursor: pointer; transition: transform 0.2s;
+        }
+        .submit-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <div class="sticky-header">
+            <h2 style="margin:0">Evaluare Live</h2>
+            <div id="timer" class="timer">--:--</div>
+        </div>
+
+        <form id="test-form" action="{% url 'submit_test' %}" method="POST">
+            {% csrf_token %}
+            {% for q in questions %}
+            <div class="quiz-card">
+                <span class="question-num">Întrebarea {{ forloop.counter }}</span>
+                <div class="question-text">{{ q.question_text|safe }}</div>
+                <input type="text" name="ans_{{ q.id }}" class="quiz-input" placeholder="Răspunsul tău..." required autocomplete="off">
+            </div>
+            {% endfor %}
+
+            <button type="submit" class="submit-btn">Finalizează și Trimite Testul</button>
+        </form>
+    </div>
+
+    <script>
+        // Logica Cronometru
+        let seconds = {{ duration }} * 60;
+        const display = document.querySelector('#timer');
+
+        const timer = setInterval(() => {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            display.textContent = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+            
+            if (seconds <= 0) {
+                clearInterval(timer);
+                alert("Timpul a expirat! Testul va fi trimis automat.");
+                document.getElementById('test-form').submit();
+            }
+            seconds--;
+        }, 1000);
+
+        // Prevenire părăsire accidentală pagină
+        window.onbeforeunload = function() {
+            return "Ești sigur? Progresul testului se va pierde!";
+        };
+        document.getElementById('test-form').onsubmit = function() {
+            window.onbeforeunload = null;
+        };
+
+        // Forțăm re-randarea MathJax după ce tot conținutul este încărcat
+        window.addEventListener('load', () => {
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                MathJax.typesetPromise();
+            }
+        });
+    </script>
+</body>
+</html>
